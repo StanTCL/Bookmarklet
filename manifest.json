@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "My Navigation Pro",
+  "version": "1.0.3",
+  "description": "Organize, access, and analyze your web \u2014 MV3 new tab.",
+  "chrome_url_overrides": {
+    "newtab": "app/index.html"
+  },
+  "permissions": [
+    "storage"
+  ]
+}

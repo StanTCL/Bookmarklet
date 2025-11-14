@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Navigation Pro — Organize, access, and analyze your web</title>
+  
+  <!-- Bootstrap 5.3 local -->
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+<!-- Font Awesome local -->
+  <link rel="stylesheet" href="vendor/fontawesome.min.css">
+  <link rel="stylesheet" href="vendor/all.min.css">
+<!-- SortableJS local -->
+  <script src="vendor/Sortable.min.js"></script>
+<!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-body text-body">
+  <div class="container py-3">
+    <!-- Header with Title and Actions -->
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <h1 class="h4 m-0"><i class="fa-solid fa-compass" style="color: #FFD43B;"></i> My Navigation Pro</h1>
+      <span class="muted d-none d-md-inline">Organize, access, and analyze your web.</span>
+
+      <div class="ms-auto d-flex align-items-center gap-2 header-actions">
+        <button id="themeToggle" class="btn btn-outline-secondary btn-sm" type="button" aria-pressed="false" title="Toggle light/dark">🌙 Dark</button>
+
+        <!-- Main actions -->
+        <button id="addSectionBtn" class="btn btn-primary btn-sm">➕ Add Category</button>
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#sectionMenu" aria-controls="sectionMenu" title="Sections">☰ Sections</button>
+        <button class="btn btn-outline-success btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#todoPanel" aria-controls="todoPanel" title="Notes & Tasks">🗒️ Notes / ✅ Tasks</button>
+
+        <!-- Utilities -->
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">⋮</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a id="exportBtn" class="dropdown-item" href="#">Export (All)</a></li>
+            <li><a id="importBtn" class="dropdown-item" href="#">Import</a></li>
+            <li><a id="restoreBackupBtn" class="dropdown-item" href="#">Restore Auto-Backup</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a id="resetBtn" class="dropdown-item text-danger" href="#">Reset All</a></li>
+          </ul>
+          <input id="importFile" type="file" accept="application/json" class="d-none">
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Search -->
+    <div class="search-container mb-3">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="globalSearch" class="global-search" placeholder="Search bookmarks, notes, tasks...">
+      <button id="searchClear" class="search-clear">✕</button>
+      <div id="searchResults" class="search-results d-none">
+        <div class="search-results-header">
+          <span class="results-count" id="resultsCount">0 results</span>
+          <div class="results-tabs">
+            <span class="results-tab active" data-type="all">All</span>
+            <span class="results-tab" data-type="bookmarks">Bookmarks</span>
+            <span class="results-tab" data-type="notes">Notes</span>
+            <span class="results-tab" data-type="tasks">Tasks</span>
+            <span class="results-tab" data-type="sections">Sections</span>
+          </div>
+        </div>
+        <ul id="resultsList" class="search-results-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offcanvas Sections Menu (left) with Collapsible Sections -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="sectionMenu" aria-labelledby="sectionMenuLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="sectionMenuLabel">Sections</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3">
+      <div class="alert alert-secondary py-2 mb-0"><small>Tip: drag <strong>⋮</strong> to reorder sections. Click ▲/▼ to show/hide bookmarks.</small></div>
+      <ul id="sectionMenuList" class="list-group"></ul>
+      <div class="d-grid"><button id="menuAddSectionBtn" class="btn btn-primary">➕ Add Category</button></div>
+    </div>
+  </div>
+
+  <!-- Offcanvas Notes / Tasks (right) -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="todoPanel" aria-labelledby="todoPanelLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="todoPanelLabel">Notes & Tasks</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column gap-3">
+      <!-- Tabs -->
+      <ul class="nav nav-tabs" id="sideTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notesPane" type="button" role="tab">Notes</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasksPane" type="button" role="tab">Tasks</button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- NOTES -->
+        <div class="tab-pane fade show active" id="notesPane" role="tabpanel" aria-labelledby="notes-tab">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="btn-group btn-group-sm">
+              <button id="noteNewBtn" class="btn btn-primary" title="Ctrl/Cmd+Shift+N or Alt+N">New</button>
+              <button id="noteSaveBtn" class="btn btn-success" title="Ctrl/Cmd+S">Save</button>
+              <button id="notePinBtn" class="btn btn-outline-warning btn-pin d-none" type="button" title="Pin / Unpin" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path class="star" d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.62L12 2 9.19 8.62 2 9.24l5.46 4.73L5.82 21z"/>
+                </svg>
+              </button>
+            </div>
+            <!-- formatting -->
+            <div class="btn-group btn-group-sm">
+              <button id="btnBold" class="btn btn-outline-secondary" title="Bold"><strong>B</strong></button>
+              <button id="btnItalic" class="btn btn-outline-secondary" title="Italic"><em>I</em></button>
+              <button id="btnMark" class="btn btn-outline-secondary" title="Highlight">HL</button>
+            </div>
+            <!-- color swatches -->
+            <div class="d-flex align-items-center gap-1">
+              <div class="swatch" data-color="#fff8b3" style="background:#fff8b3"></div>
+              <div class="swatch" data-color="#d9f7be" style="background:#d9f7be"></div>
+              <div class="swatch" data-color="#bae7ff" style="background:#bae7ff"></div>
+              <div class="swatch" data-color="#ffd6e7" style="background:#ffd6e7"></div>
+              <div class="swatch" data-color="#f5f5f5" style="background:#f5f5f5"></div>
+            </div>
+          </div>
+
+          <div id="noteEditorPaper" class="note-paper mb-2" style="background:#fff8b3">
+            <input id="noteTitle" class="form-control form-control-sm mb-2" placeholder="Note title">
+            <div id="noteEditor" class="note-editor" contenteditable="true" placeholder="Type your note here…"></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <small class="text-body-secondary" id="noteMeta">Unsaved</small>
+            <button id="noteDeleteBtn" class="btn btn-outline-danger btn-sm d-none">Delete</button>
+          </div>
+
+          <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text">Search</span>
+            <input id="noteSearch" type="text" class="form-control" placeholder="Filter notes by title or text…">
+            <button id="noteSearchClear" class="btn btn-outline-secondary" type="button">✕</button>
+          </div>
+          <div class="small text-body-secondary mb-2" id="reorderHint">
+            Tip: drag notes to reorder. Pinned stay on top. Shortcuts: Ctrl/Cmd+S to save, Ctrl/Cmd+Shift+N (or Alt+N) to new.
+          </div>
+
+          <div id="notesList" class="notes-grid"></div>
+        </div>
+
+        <!-- TASKS -->
+        <div class="tab-pane fade" id="tasksPane" role="tabpanel" aria-labelledby="tasks-tab">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <h6 class="m-0">Tasks</h6>
+            <small class="text-body-secondary" id="taskSummary"></small>
+          </div>
+          <div class="input-group mb-2">
+            <input id="taskInput" type="text" class="form-control" placeholder="New task…">
+            <button id="taskAddBtn" class="btn btn-success" type="button">Add</button>
+          </div>
+          <ul id="taskList" class="list-group small"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container my-3">
+    <!-- Sections grid -->
+    <div id="sections" class="row g-3 sections-grid"></div>
+  </div>
+
+  <!-- Edit Bookmark Modal -->
+  <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form id="editForm" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Bookmark</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Title</label><input id="editTitle" type="text" class="form-control" required></div>
+          <div class="mb-3"><label class="form-label">URL</label><input id="editUrl" type="url" class="form-control" required><div class="form-text">Tip: full URL (https://…)</div></div>
+          <div class="mb-3"><label class="form-label">Description (optional)</label><textarea id="editDesc" class="form-control" rows="3" placeholder="Short note about this site…"></textarea></div>
+        </div>
+        <div class="modal-footer">
+          <button id="deleteBookmarkBtn" type="button" class="btn btn-outline-danger me-auto">Delete</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Section Modal -->
+  <div class="modal fade" id="sectionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <form id="sectionForm" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Section</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3"><label class="form-label">Title</label><input id="sectionTitle" type="text" class="form-control" required></div>
+          <div class="mb-3"><label class="form-label">Description (optional)</label><textarea id="sectionDesc" class="form-control" rows="3" placeholder="What goes in this section…"></textarea></div>
+        </div>
+        <div class="modal-footer">
+          <button id="deleteSectionBtn" type="button" class="btn btn-outline-danger me-auto">Delete</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript Libraries local -->
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  
+  <!-- Custom JavaScript -->
+  <script src="app.js"></script>
+</body>
+</html>
